@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Formulario CRUD Básico</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+  <h1>Formulario de Registro</h1>
+
+  <form id="formulario">
+    <input type="text" name="nombre" placeholder="Nombre" required>
+    <input type="email" name="email" placeholder="Correo electrónico" required>
+    <input type="text" name="telefono" placeholder="Teléfono" required>
+    <button type="submit">Guardar</button>
+  </form>
+
+  <h2>Usuarios registrados</h2>
+  <table id="tabla">
+    <thead>
+      <tr><th>ID</th><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Acción</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    function cargarDatos() {
+      $.post('crud.php', { accion: 'leer' }, function(res) {
+        let data = JSON.parse(res);
+        let filas = '';
+        data.forEach(u => {
+          filas += `<tr>
+            <td>${u.id}</td>
+            <td>${u.nombre}</td>
+            <td>${u.email}</td>
+            <td>${u.telefono}</td>
+            <td>
+              <button onclick="editar(${u.id}, '${u.nombre}', '${u.email}', '${u.telefono}')">Editar</button>
+              <button onclick="eliminar(${u.id})">Eliminar</button>
+            </td>
+          </tr>`;
+        });
+        $("#tabla tbody").html(filas);
+      });
+    }
+
+    $("#formulario").on("submit", function(e) {
+      e.preventDefault();
+      $.post('crud.php', $(this).serialize() + '&accion=crear', function(res) {
+        if (res === "ok") {
+          Swal.fire("Éxito", "Usuario agregado correctamente", "success");
+          $("#formulario")[0].reset();
+          cargarDatos();
+        } else {
+          Swal.fire("Error", "No se pudo agregar el usuario", "error");
+        }
+      });
+    });
+
+    function eliminar(id) {
+      $.post('crud.php', { accion: 'eliminar', id: id }, function(res) {
+        if (res === "ok") {
+          Swal.fire("Eliminado", "Usuario borrado correctamente", "success");
+          cargarDatos();
+        } else {
+          Swal.fire("Error", "No se pudo eliminar", "error");
+        }
+      });
+    }
+
+    function editar(id, nombre, email, telefono) {
+      Swal.fire({
+        title: 'Editar usuario',
+        html:
+          `<input id="swal-nombre" class="swal2-input" placeholder="Nombre" value="${nombre}">` +
+          `<input id="swal-email" class="swal2-input" placeholder="Email" value="${email}">` +
+          `<input id="swal-telefono" class="swal2-input" placeholder="Teléfono" value="${telefono}">`,
+        focusConfirm: false,
+        showCancelButton: true,
+        preConfirm: () => {
+          return {
+            nombre: document.getElementById('swal-nombre').value,
+            email: document.getElementById('swal-email').value,
+            telefono: document.getElementById('swal-telefono').value
+          }
+        }
+      }).then((result) => {
+        if (result.isConfirmed) {
+          let data = result.value;
+          $.post('crud.php', { 
+            accion: 'editar', 
+            id: id, 
+            nombre: data.nombre, 
+            email: data.email, 
+            telefono: data.telefono 
+          }, function(res) {
+            if (res === "ok") {
+              Swal.fire("Éxito", "Usuario actualizado correctamente", "success");
+              cargarDatos();
+            } else {
+              Swal.fire("Error", "No se pudo actualizar el usuario", "error");
+            }
+          });
+        }
+      });
+    }
+
+    $(document).ready(cargarDatos);
+  </script>
+</body>
+</html>
